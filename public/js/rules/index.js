@@ -16,4 +16,6 @@ import * as bluff from './bluff.js';
 import * as spy from './spy.js';
 import * as relay from './relay.js';
 import * as quiz from './quiz.js';
-export const RULES = { mahjong, bigtwo, redten, sevens, xiangqi, darkchess, gomoku, othello, connect4, abguess, chess, sketch, excuse, bluff, spy, relay, quiz };
+import * as blackjack from './blackjack.js';
+import * as bingo from './bingo.js';
+export const RULES = { mahjong, bigtwo, redten, sevens, xiangqi, darkchess, gomoku, othello, connect4, abguess, chess, sketch, excuse, bluff, spy, relay, quiz, blackjack, bingo };

@@ -2,7 +2,7 @@
 import { db, update, today, onChange, finishers } from './store.js';
 import { toastNow, toast, sfx } from './ui.js';
 import { GAMES } from './catalog.js';
-import { JOKES } from './solo/laughs.js';
+import { LIVE } from './solo/laughs.js';
 const S = (d, g, k = 'play') => d.stats[g]?.[k] || 0, played = (d) => GAMES.filter((g) => S(d, g.id) || S(d, g.id, 'win') || S(d, g.id, 'best')).length, total = (d) => GAMES.reduce((n, g) => n + (S(d, g.id) || S(d, g.id, 'win')), 0);
 /** [代號, 名稱, 解鎖後的說明, 還沒解鎖時的提示, 看紀錄的條件（沒有就是要做特定的事）] */
 export const MEDALS = [
@@ -17,7 +17,7 @@ export const MEDALS = [
   ['muyu', '一輪圓滿', '木魚敲滿 108 下。', '敲', (d) => S(d, 'muyu', 'hits') >= 108],
   ['muyu2', '木魚想請假', '木魚敲滿 1,000 下。牠也是魚。', '一直敲', (d) => S(d, 'muyu', 'hits') >= 1000],
   ['laugh', '笑點很低', '對十則冷笑話笑了。', '多笑幾次', (d) => d.fun.likes.length >= 10],
-  ['laugh2', '笑到沒庫存', '每一則都說好笑。你人真好。', '全部都覺得好笑', (d) => d.fun.likes.length >= JOKES.length],
+  ['laugh2', '笑到沒庫存', '每一則都說好笑。你人真好。', '全部都覺得好笑', (d) => LIVE.every((n) => d.fun.likes.includes(n))],
   ['wall', '沒有感情的機器', '不破防挑戰拿到滿分 100。你還好嗎？', '不要有感覺', (d) => S(d, 'guard', 'best') >= 100],
   ['talk', '聽得太懂', '人話翻譯機全對。這是職業傷害。', '每一句都聽懂', (d) => S(d, 'talk', 'best') >= 8],
   ['report', '報告量產機', '產生了 10 份進度報告。實際進度不明。', '報告寫多一點', (d) => S(d, 'report') >= 10],

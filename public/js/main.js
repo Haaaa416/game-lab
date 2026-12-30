@@ -7,6 +7,7 @@ import { applyLook } from './look.js';
 import './daily.js';
 import { visit } from './oops.js';
 import { moved, mark } from './medals.js';
+import { account, start } from './sync.js';
 
 const PAGES = {
   '': () => import('./pages/home.js'),
@@ -27,6 +28,7 @@ function drawBar(id) {
     h('span.grow'),
     h('a.btn.fbbtn.wideonly', { href: '#market' }, '福利社'),
     h('button.fbbtn', { onclick: () => openFeedback(id) }, '回饋'),
+    account.sso && !account.user && account.login && h('a.btn.fbbtn', { href: account.login }, '登入'),
     h('a.me', { href: '#card', title: '學生證與存檔' }, avatar(c.img, 32), h('span', h('b', c.name), h('small', `${badge()}・${db.credits} 學分`))),
   );
 }
@@ -62,4 +64,8 @@ onChange(() => {
   if (!persistent) toast('這個瀏覽器不讓網頁存檔，關掉就會忘記進度');
 });
 applyLook();
-route();
+// 先跟帳號對好進度再開始；網路慢的話先開始，晚點換了進度再重新載入
+let begun = false;
+const begin = () => { if (!begun) { begun = true; route(); } };
+const wait = setTimeout(begin, 2500);
+start().then((changed) => { clearTimeout(wait); if (begun && changed) location.reload(); else { if (begun) drawBar(document.body.dataset.page === 'home' ? '' : document.body.dataset.page); applyLook(); begin(); } }, begin);

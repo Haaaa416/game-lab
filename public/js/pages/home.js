@@ -6,6 +6,7 @@ import { picks, state, streak, EACH, ALL } from '../daily.js';
 import { JOKES, jokeOf } from '../solo/laughs.js';
 import { until, inUnit } from '../solo/days.js';
 import { mark } from '../medals.js';
+import { codeForm } from '../party.js';
 import { ROLES, roleOf, TOTAL_ENDINGS } from '../solo/grad-core.js';
 
 function progress(g) {
@@ -42,7 +43,7 @@ export function mount(root) {
         h('div.hero',
           h('h1', '摸魚研究所'),
           h('p', '選一門課，進度會自動存起來。'),
-          h('div.row', resume ? h('a.btn.primary', { href: '#' + resume.id }, `繼續上次的${resume.name}`) : h('a.btn.primary', { href: '#fortune' }, '先抽今日運勢'), h('a.btn', { href: '#online' }, '開房間找朋友'), h('a.btn', { href: '#market' }, '福利社'), h('button', { onclick: any }, '隨機加選'))),
+          h('div.row', resume ? h('a.btn.primary', { href: '#' + resume.id }, `繼續上次的${resume.name}`) : h('a.btn.primary', { href: '#fortune' }, '先抽今日運勢'), h('a.btn', { href: '#online' }, '開房間找朋友'), h('a.btn', { href: '#market' }, '福利社'), h('button', { onclick: any }, '隨機加選')), codeForm('朋友給你房號？')),
         h('a.idcard', { href: '#card' },
           h('div.idtop', '摸魚研究所　學生證'),
           h('div.idbody', avatar(c.img, 96), h('div', h('b', c.name), h('span', `身分：${ROLES[c.role].name}`), h('span', `${db.wear.title === 'title0' ? '職等' : '稱號'}：${badge()}`), h('span', `${db.credits} 學分可用`))),

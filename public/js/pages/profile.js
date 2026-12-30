@@ -1,3 +1,4 @@
+import { account, logout } from '../sync.js';
 import { mark } from '../medals.js';
 import { h, put, avatar, toast, confirmBox, copy, sfx } from '../ui.js';
 import { db, update, me, title, exportable, replaceAll, reset, backups, restore } from '../store.js';
@@ -86,6 +87,7 @@ export function mount(root) {
       h('h3', '或挑一個現成的'),
       h('div.row', PRESETS.map((p) => h('button.preset', { 'aria-label': '新增內建角色', onclick: () => add('新同學', 'sprite:' + p) }, avatar('sprite:' + p, 48)))),
       h('p', { style: { 'margin-top': '16px' } }, h('a.btn', { href: '#market' }, '去福利社買配件')),
+      account.sso && [h('h2', '帳號'), account.user ? h('p', `目前用${account.title}的帳號登入${account.user.name ? `（${account.user.name}）` : ''}。進度會自動同步，換一台裝置登入就能接著玩。${account.state}`) : h('p', `用${account.title}的帳號登入，進度會跟著帳號走。`), h('div.row', account.user ? h('button', { onclick: logout }, '登出') : account.login && h('a.btn.primary', { href: account.login }, '登入'))],
       h('h2', '存檔'),
       h('p', '進度會自動存在這個瀏覽器，更新遊戲不會刪掉它。清除瀏覽資料會一起清掉，想保留就下載一份。'),
       h('div.row',
@@ -100,7 +102,7 @@ export function mount(root) {
       h('h2', '其他'),
       h('div.row', h('button', { onclick: () => { update((d) => { d.sound = !d.sound; }); draw(); sfx('turn'); if (!db.sound) mark('mute'); } }, db.sound ? '音效：開' : '音效：關'),
         h('button', { onclick: () => { update((d) => { d.fun.oops = !d.fun.oops; }); draw(); sfx('turn'); } }, db.fun.oops ? '突襲破防：開' : '突襲破防：關'),
-        h('button.danger', { onclick: async () => { if (await confirmBox('要退學嗎？', '所有角色、學分和進度都會清除，自動備份也會一起刪掉，不能復原。', '全部清除')) { reset(); draw(); } } }, '清除所有資料')));
+        h('button.danger', { onclick: async () => { if (await confirmBox('要退學嗎？', `所有角色、學分和進度都會清除，自動備份也會一起刪掉${account.user ? '，帳號裡同步的那份也會清空' : ''}，不能復原。`, '全部清除')) { reset(); draw(); } } }, '清除所有資料')));
   }
   draw();
 }

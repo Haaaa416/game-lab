@@ -1,7 +1,7 @@
 // 多人同樂共用的畫面零件：版面、排行、開房間、人數選擇、寫字框。
 import { h, put, avatar, toast, sfx, confirmBox } from './ui.js';
 import { update, count } from './store.js';
-import { online, post, player } from './net.js';
+import { createRoom, typed } from './net.js';
 import { clock } from './clock.js';
 import { mark } from './medals.js';
 export const mix = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
@@ -30,14 +30,21 @@ export function writer({ max, hint, send, label = '交出去', value = '' }) {
 }
 export const faces = (label, by, players) => h('span.xby', label, by.length ? by.map((j) => avatar(players[j]?.img, 24, players[j]?.name || '')) : '沒有人');
 export const nextBtn = (v, seat, act, text, m = { ready: 1 }) => h('div.row.center', h('button.primary', { disabled: v.done.includes(seat), onclick: () => act(m) }, v.done.includes(seat) ? '等其他人看完' : text));
-/** 開一個這款遊戲的房間；沒有伺服器時帶去說明頁 */
+export const remember = (r) => update((d) => { d.room = { code: r.code, token: r.token, ...(r.p2p ? { p2p: true } : {}) }; });
+/** 開一個這款遊戲的房間 */
+let opening = false;
 export async function openRoom(game) {
-  if (!await online()) { location.hash = 'online'; return; }
-  try { const r = await post('rooms', { game, player: player() }); update((d) => { d.room = { code: r.code, token: r.token }; }); mark('host'); location.hash = 'room-' + r.code; } catch (e) { toast(e.message); }
+  if (opening) return; opening = true; toast('正在開房間……');
+  try { const r = await createRoom(game); remember(r); mark('host'); location.hash = 'room-' + r.code; } catch (e) { toast(e.message); } finally { opening = false; }
+}
+/** 輸入房號就進房間 */
+export function codeForm(label = '輸入朋友給的房號') {
+  const box = h('input.code', { maxLength: 4, placeholder: '房號', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, 'aria-label': '四碼房號' });
+  return h('form.joinbox', { onsubmit: (e) => { e.preventDefault(); const c = box.value.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) return toast('房號是四個英文或數字'); typed.code = c; location.hash = 'room-' + c; } }, h('b', label), box, h('button.primary', { type: 'submit' }, '加入'));
 }
 export function counter(n, min, max) { const num = h('b.num', `${n} 人`), set = (d) => { n = Math.max(min, Math.min(max, n + d)); num.textContent = `${n} 人`; sfx('tap'); }; return { get n() { return n; }, el: [h('button.small', { onclick: () => set(-1), 'aria-label': '少一人' }, '－'), num, h('button.small', { onclick: () => set(1), 'aria-label': '多一人' }, '＋')] }; }
 /** 說明頁。parts: [標題, 說明, 按鈕…]，第一塊固定是開房間 */
-export const lobby = (id, title, lead, room, parts, rules) => h('div.wrap.page.setup', h('h1', title), h('p.lead', lead), h('div.ways', h('section', h('h3', '揪朋友或實驗室'), h('p', room), h('div.row', h('button.primary', { onclick: () => openRoom(id) }, '開一個房間'), h('a.btn', { href: '#online' }, '我有房號'))), parts.map(([t, d, ...k]) => h('section', h('h3', t), h('p', d), h('div.row', ...k)))), h('details', h('summary', '規則'), h('ul', rules.map((t) => h('li', t)))));
+export const lobby = (id, title, lead, room, parts, rules) => h('div.wrap.page.setup', h('h1', title), h('p.lead', lead), h('div.ways', h('section', h('h3', '揪朋友或實驗室'), h('p', room), h('div.row', h('button.primary', { onclick: () => openRoom(id) }, '開一個房間'), h('a.btn', { href: '#online' }, '輸入房號'))), parts.map(([t, d, ...k]) => h('section', h('h3', t), h('p', d), h('div.row', ...k)))), h('details', h('summary', '規則'), h('ul', rules.map((t) => h('li', t)))));
 /** 一個人的選擇題：qs = [{top, main, opts, right, note}] */
 export function solo(root, { id, qs, seconds, home, done, wrongNote = '答錯了' }) {
   let n = 0, hit = 0, total = 0, stop = () => {};

@@ -6,6 +6,7 @@ import { Table } from '../table.js';
 import { RULES } from '../rules/index.js';
 import { clone } from '../rules/util.js';
 import { EMOTES } from '../net.js';
+import { openRoom, codeForm } from '../party.js';
 import { PERSONAS, IDS, line } from '../personas.js';
 import { drama } from '../drama.js';
 import { burst, banner, shake } from '../fx.js';
@@ -18,7 +19,7 @@ function rivals(n, want = []) {
   const all = roster(), got = want.map((k) => all.find((x) => x.key === k)).filter(Boolean).slice(0, n);
   return shuffled([...got, ...shuffled(all.filter((x) => !got.includes(x))).slice(0, n - got.length)]).map(({ name, img, persona }) => ({ name, img, persona, bot: true }));
 }
-const MOVE = { mahjong: 'tile', bigtwo: 'card', redten: 'card', sevens: 'card' };
+const MOVE = { mahjong: 'tile', bigtwo: 'card', redten: 'card', sevens: 'card', blackjack: 'card', bingo: 'place' };
 
 /** 畫面框架。session: {act, buttons, emote} */
 export function board(root, game, session) {
@@ -70,7 +71,7 @@ function actorView(R, v) { return R.meta.id === 'mahjong' && v.phase === 'claim'
 export function reward(id, view, seat, level = 1) {
   const win = view.over.winners.includes(seat);
   count(id, 'play'); if (win) count(id, 'win');
-  const big = ({ mahjong: 6, bigtwo: 4, xiangqi: 5, chess: 5, sketch: 3, excuse: 3, bluff: 3, spy: 3, relay: 3, quiz: 2, darkchess: 4, redten: 3, sevens: 3 }[id] ?? 2);
+  const big = ({ mahjong: 6, bigtwo: 4, xiangqi: 5, chess: 5, sketch: 3, excuse: 3, bluff: 3, spy: 3, relay: 3, quiz: 2, darkchess: 4, redten: 3, sevens: 3, blackjack: 3 }[id] ?? 2);
   award(win ? big + level * (RULES[id].meta.seats === 4 ? 0 : 1) : 1, win ? '獲勝' : '參加獎');
 }
 
@@ -94,7 +95,7 @@ export function tableGame(game) {
         h('div.row',
           sv && h('button.primary', { onclick: () => play(sv) }, '繼續上次那場'),
           h('button', { cls: sv ? '' : 'primary', onclick: () => { update((d) => { (d.stats[id] ||= {}).pref = { ...pick }; }); play(null, pick); } }, sv ? '重新開一場' : '開始'),
-          h('a.btn', { href: '#online' }, '開房間連線')),
+          h('button', { onclick: () => openRoom(id) }, '開房間連線')), codeForm(),
         h('details', h('summary', '規則'), h('ul', game.help.map((t) => h('li', t))))));
     }
     function play(sv, pick) {

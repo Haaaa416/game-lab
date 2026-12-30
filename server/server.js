@@ -7,14 +7,15 @@ import { randomInt } from 'node:crypto';
 import { Rooms } from './rooms.js';
 import { feedback } from './feedback.js';
 import { mailConfig } from './mail.js';
+import { config as ssoConfig, sso } from './sso.js';
 import { RuleError, must } from '../public/js/rules/util.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-const HEADERS = {
+const headers = (frame) => ({
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'",
-};
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'" + (frame ? ` ${frame}` : ''),
+});
 const MAX_SAVES = 5000;
 
 async function body(req, limit) {
@@ -30,7 +31,8 @@ function limiter(perMin) {
   return (ip) => { const n = (hits.get(ip) || 0) + 1; hits.set(ip, n); must(n <= perMin, '太快了，休息一下'); };
 }
 
-export function createServer({ dataDir = process.env.DATA_DIR || './data', rooms = new Rooms(), mail } = {}) {
+export function createServer({ dataDir = process.env.DATA_DIR || './data', rooms = new Rooms(), mail, ssoCfg = ssoConfig() } = {}) {
+  const auth = ssoCfg && sso(ssoCfg, dataDir), HEADERS = headers(ssoCfg?.frame);
   const limitMove = limiter(3000), limitNew = limiter(30), limitTalk = limiter(5), receive = feedback({ dataDir, ...mail });
   const saves = join(dataDir, 'saves');
   const json = (res, code, o) => { res.writeHead(code, { ...HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
@@ -38,6 +40,8 @@ export function createServer({ dataDir = process.env.DATA_DIR || './data', rooms
   async function api(req, res, url) {
     const ip = req.socket.remoteAddress, path = url.pathname.slice(5), post = req.method === 'POST';
     if (path === 'health') return json(res, 200, { ok: true, rooms: rooms.map.size });
+    if (path === 'me' || path.startsWith('me/')) { if (!auth) return json(res, 200, { sso: false }); limitMove(ip); const [code, o] = await auth.api(req, path.slice(2), () => body(req, 1.1e6)); return json(res, code, o); }
+    if (auth?.cfg.required && !auth.user(req)) return json(res, 401, { error: `請先從${auth.cfg.title}登入` });
     if (path === 'rooms' && post) { limitNew(ip); const b = await body(req, 60e3); return json(res, 200, rooms.create(b.game, b.player)); }
     let m = path.match(/^rooms\/([A-Za-z0-9]{4})\/(\w+)$/);
     if (m) {
@@ -85,6 +89,19 @@ export function createServer({ dataDir = process.env.DATA_DIR || './data', rooms
     return json(res, 404, { error: '沒有這個位址' });
   }
 
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const page = (res, code, msg) => { res.writeHead(code, { ...HEADERS, 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }); res.end(`<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>摸魚研究所</title><body style="font:18px/1.7 sans-serif;max-width:32em;margin:15vh auto;padding:0 20px"><h1>還沒登入</h1><p>${esc(msg)}</p>${auth.cfg.login ? `<p><a href="${esc(auth.cfg.login)}">從${esc(auth.cfg.title)}登入</a></p>` : ''}</body></html>`); };
+  const go = (res, to, cookie) => { res.writeHead(303, { ...HEADERS, Location: to, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) }); res.end(); };
+  /** SSO 相關的網址；處理掉了就回傳 true */
+  function gate(req, res, url) {
+    if (url.pathname === '/sso' && req.method === 'GET') { try { limitNew(req.socket.remoteAddress); go(res, './?sso=ok', auth.enter(req, url.searchParams.get('token') || '')); } catch (e) { if (!(e instanceof RuleError)) throw e; page(res, 403, e.message); } return true; }
+    if (url.pathname === '/logout' && req.method === 'POST' && req.headers['x-moyu'] === '1') { res.writeHead(200, { ...HEADERS, 'Set-Cookie': auth.leave(req) }); res.end('{}'); return true; }
+    if (!auth.cfg.required || !['/', '/index.html'].includes(url.pathname) || auth.user(req)) return false;
+    // 剛登入完卻沒有帶 cookie 回來，代表被瀏覽器擋掉了；這時不能再轉回去，不然會一直繞圈
+    if (url.searchParams.has('sso')) page(res, 401, '登入成功了，但是瀏覽器擋住了 cookie。請把遊戲開在新分頁，或允許這個網站使用 cookie。'); else if (auth.cfg.login) go(res, auth.cfg.login); else page(res, 401, `請從${auth.cfg.title}進入。`);
+    return true;
+  }
+
   async function file(res, url) {
     let p;
     try { p = normalize(join(PUBLIC, decodeURIComponent(url.pathname))); } catch { return json(res, 400, { error: '網址錯誤' }); }
@@ -102,6 +119,7 @@ export function createServer({ dataDir = process.env.DATA_DIR || './data', rooms
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
+      if (auth && gate(req, res, url)) return;
       if (url.pathname.startsWith('/api/')) await api(req, res, url); else await file(res, url);
     } catch (e) {
       if (!(e instanceof RuleError)) console.error(e);
@@ -115,6 +133,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = +process.env.PORT || 8080, server = createServer();
   server.listen(port, () => {
     console.log(`摸魚研究所開張了：http://localhost:${port}`);
+    if (ssoConfig()) console.log(`SSO 已開啟${ssoConfig().required ? '，要登入才能玩' : ''}`);
     if (!mailConfig()) console.log('回饋會存在 data/feedback.jsonl。想同時寄到信箱，請設定 SMTP_HOST、SMTP_USER、SMTP_PASS、FEEDBACK_TO。');
   });
   for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { server.close(); server.closeAllConnections(); process.exit(0); });

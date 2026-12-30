@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/server.js",
     "dev": "node --watch server/server.js",
+    "sso-link": "node --env-file-if-exists=.env server/sso-link.js",
     "test": "node --test"
   }
 }

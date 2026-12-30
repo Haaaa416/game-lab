@@ -3,9 +3,9 @@ import * as rules from '../rules/excuse.js';
 import { SCENES, WORDS, STARTS, appraise } from '../solo/excuses.js';
 import { h, put, avatar, award, toast, sfx, copy, confirmBox } from '../ui.js';
 import { update, count, me } from '../store.js';
-import { online, post, player } from '../net.js';
 import { clock } from '../clock.js';
 import { mark } from '../medals.js';
+import { openRoom } from '../party.js';
 const { MAX, VOTE, BONUS, hasWord } = rules;
 const mix = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
 
@@ -63,13 +63,10 @@ export function mount(root) {
   let paid = false;
   const page = (...k) => { put(root, h('div.wrap.page.setup', ...k)); scrollTo(0, 0); };
   function home() {
-    const go = async () => {
-      if (!await online()) { location.hash = 'online'; return; }
-      try { const r = await post('rooms', { game: 'excuse', player: player() }); update((d) => { d.room = { code: r.code, token: r.token }; }); mark('host'); location.hash = 'room-' + r.code; } catch (e) { toast(e.message); }
-    };
+    const go = () => openRoom('excuse');
     let n = 4; const num = h('b.num', '4 人'), set = (d) => { n = Math.max(3, Math.min(8, n + d)); num.textContent = `${n} 人`; };
     page(h('h1', '藉口鑑定所'), h('p.lead', '出了一個狀況，每個人匿名編一個藉口，大家投票決定誰最可信、誰最好笑。'), h('div.ways',
-      h('section', h('h3', '揪朋友或實驗室'), h('p', '3 到 8 人，各用各的手機或電腦。房號丟進群組就能開始，一場大約十分鐘。'), h('div.row', h('button.primary', { onclick: go }, '開一個房間'), h('a.btn', { href: '#online' }, '我有房號'))),
+      h('section', h('h3', '揪朋友或實驗室'), h('p', '3 到 8 人，各用各的手機或電腦。房號丟進群組就能開始，一場大約十分鐘。'), h('div.row', h('button.primary', { onclick: go }, '開一個房間'), h('a.btn', { href: '#online' }, '輸入房號'))),
       h('section', h('h3', '圍著同一台裝置'), h('p', '輪流偷偷寫，寫完一起看、一起決定。三個狀況。'), h('div.row', h('button.small', { onclick: () => set(-1), 'aria-label': '少一人' }, '－'), num, h('button.small', { onclick: () => set(1), 'aria-label': '多一人' }, '＋'), h('button', { onclick: () => party(n) }, '開始'))),
       h('section', h('h3', '一個人'), h('p', '把藉口交給鑑定機，它會告訴你可信度和聽過幾次。'), h('div.row', h('button', { onclick: () => machine() }, '送交鑑定')))),
     h('details', h('summary', '規則'), h('ul', [`每個狀況有 80 秒可以寫，最多 ${MAX} 個字。`, `每題有一個指定的詞，藉口裡用到就加 ${BONUS} 分。`, `投票時看不到是誰寫的。一票「我會信」或「笑出來」都是 ${VOTE} 分，不能投自己。`, '投完才公布作者。鑑定機只看關鍵字亂講，不影響分數。'].map((t) => h('li', t)))));

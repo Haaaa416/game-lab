@@ -10,6 +10,13 @@ services:
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
+      SSO_SECRET: ${SSO_SECRET:-}
+      SSO_LOGIN_URL: ${SSO_LOGIN_URL:-}
+      SSO_NAME: ${SSO_NAME:-}
+      SSO_REQUIRED: ${SSO_REQUIRED:-}
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_FRAME_ORIGIN: ${SSO_FRAME_ORIGIN:-}
+      SSO_HOURS: ${SSO_HOURS:-12}
     volumes:
       - moyu-data:/data
     restart: unless-stopped

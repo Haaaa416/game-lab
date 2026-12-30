@@ -2,7 +2,10 @@
 import { ITEMS, FREE } from './market.js';
 import { JOKES } from './solo/laughs.js';
 import { valid } from './solo/days.js';
-const KEY = 'moyu-lab-save', BACK = 'moyu-lab-backup', BROKEN = 'moyu-lab-broken', KEEP_DAYS = 3;
+/** 用 SSO 登入時，同一台電腦上每個帳號各有一份進度；沒登入是空字串 */
+export const uid = /(?:^|;\s*)moyu_uid=([0-9a-f]{24})(?:;|$)/.exec(globalThis.document?.cookie || '')?.[1] || '';
+const GUEST = 'moyu-lab-save', own = (k) => (uid ? `${k}:${uid}` : k);
+const KEY = own(GUEST), BACK = own('moyu-lab-backup'), BROKEN = own('moyu-lab-broken'), KEEP_DAYS = 3;
 const fresh = () => ({
   app: 'moyu-lab', v: 1, credits: 0, earned: 0, // credits 可以花，earned 是累積、決定職等
   chars: [{ id: 'c1', name: '摸魚生', img: 'sprite:cat', role: 'ms' }], active: 'c1',
@@ -48,7 +51,7 @@ export function normalize(raw) {
   }
   d.active = d.chars.some((c) => c.id === raw.active) ? raw.active : d.chars[0].id;
   d.sound = raw.sound !== false;
-  if (isObj(raw.room) && typeof raw.room.code === 'string' && typeof raw.room.token === 'string') d.room = { code: raw.room.code, token: raw.room.token };
+  if (isObj(raw.room) && typeof raw.room.code === 'string' && typeof raw.room.token === 'string') d.room = { code: raw.room.code, token: raw.room.token, ...(raw.room.p2p === true ? { p2p: true } : {}) };
   return d;
 }
 const parse = (t) => { try { return normalize(JSON.parse(t)); } catch { return null; } };
@@ -66,6 +69,10 @@ function load() {
   for (const b of l) { const o = parse(b.data); if (o) return o; }
   return fresh();
 }
+/** 這個帳號第一次在這台裝置打開 */
+export const isNew = (() => { try { return localStorage.getItem(KEY) === null; } catch { return true; } })();
+/** 沒登入時玩的那一份 */
+export const guest = () => { try { return parse(localStorage.getItem(GUEST)); } catch { return null; } };
 export let db = load();
 const subs = new Set();
 export const onChange = (f) => { subs.add(f); return () => subs.delete(f); };
@@ -79,6 +86,8 @@ export const update = (f) => { f(db); save(); };
 export function replaceAll(raw) { const d = normalize(raw); if (!d) return false; db = d; save(); return true; }
 /** 換回某一天的備份；現在的進度會放進那一格，反悔可以再換回來 */
 export function restore(i) { const l = backups(), b = l[i], d = b && parse(b.data); if (!d) return false; l[i] = { day: b.day, data: JSON.stringify(db) }; db = d; save(); keep(l); return true; }
+/** 把一份進度放進自動備份 */
+export const stash = (d) => keep([{ day: `${ymd()} 沒選到的`, data: JSON.stringify(d) }, ...backups()]);
 export function reset() { db = fresh(); try { localStorage.removeItem(BACK); localStorage.removeItem(BROKEN); } catch { /* 沒有就算了 */ } save(); }
 // 同時開兩個分頁時，跟著另一頁的進度走，才不會用舊的蓋掉新的
 if (globalThis.window) addEventListener('storage', (e) => { if (e.key !== KEY || !e.newValue) return; const d = parse(e.newValue); if (d) { db = d; subs.forEach((f) => f(db)); } });

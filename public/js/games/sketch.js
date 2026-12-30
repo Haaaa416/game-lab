@@ -3,9 +3,8 @@ import * as rules from '../rules/sketch.js';
 import { LIST } from '../rules/words.js';
 import { h, put, avatar, award, toast, sfx, confirmBox } from '../ui.js';
 import { db, best, count, update } from '../store.js';
-import { online, post, player } from '../net.js';
 import { clock } from '../clock.js';
-import { mark } from '../medals.js';
+import { openRoom } from '../party.js';
 import { halfRows, color } from '../sprites.js';
 const { COLORS, WIDTHS, SIZE, MAX_POINTS, apply } = rules, [W, H] = SIZE;
 const CNAME = ['黑', '橡皮擦', '紅', '橘', '黃', '綠', '藍', '紫', '咖啡', '粉紅'];
@@ -130,14 +129,11 @@ export function mount(root) {
   let halt = () => {};
   const page = (...k) => { halt(); halt = () => {}; put(root, ...k); };
   function home() {
-    const go = async () => {
-      if (!await online()) { location.hash = 'online'; return; }
-      try { const r = await post('rooms', { game: 'sketch', player: player() }); update((d) => { d.room = { code: r.code, token: r.token }; }); mark('host'); location.hash = 'room-' + r.code; } catch (e) { toast(e.message); }
-    };
+    const go = () => openRoom('sketch');
     let n = 3; const num = h('b.num', '3 人'), set = (d) => { n = Math.max(2, Math.min(8, n + d)); num.textContent = `${n} 人`; };
     page(h('div.wrap.page.setup', h('h1', '你畫我猜'), h('p.lead', '一個人畫，其他人猜。畫得不像才好玩。'),
       h('div.ways',
-        h('section', h('h3', '跟朋友連線'), h('p', '2 到 8 人，各用各的手機或電腦。一邊畫一邊猜，越快猜中分數越高。'), h('div.row', h('button.primary', { onclick: go }, '開一個房間'), h('a.btn', { href: '#online' }, '我有房號'))),
+        h('section', h('h3', '跟朋友連線'), h('p', '2 到 8 人，各用各的手機或電腦。一邊畫一邊猜，越快猜中分數越高。'), h('div.row', h('button.primary', { onclick: go }, '開一個房間'), h('a.btn', { href: '#online' }, '輸入房號'))),
         h('section', h('h3', '圍著同一台裝置'), h('p', '輪流拿手機畫，其他人用喊的。'), h('div.row', h('button.small', { onclick: () => set(-1), 'aria-label': '少一人' }, '－'), num, h('button.small', { onclick: () => set(1), 'aria-label': '多一人' }, '＋'), h('button', { onclick: () => party(n) }, '開始'))),
         h('section', h('h3', '一個人'), h('p', `電腦一點一點畫，看你多早認得出來，猜錯會扣分。一輪 ${QUIZ} 題。${db.stats.sketch?.best ? `最高 ${db.stats.sketch.best} 分。` : ''}`), h('div.row', h('button', { onclick: solo }, '電腦畫我猜')))),
       h('details', h('summary', '規則'), h('ul', ['輪到你時從三個題目挑一個，有 80 秒可以畫。', '猜的人直接打字，答案前後多打「是」「嗎」也算對。猜中的人可以看到答案，但不能再發言。', '時間過半和快結束時，會各翻開一個字。', '猜中得 40 到 100 分，畫的人依照猜中的人數和速度得分。全部猜中就提早結束。', '請用畫的，寫字就沒意思了。'].map((t) => h('li', t))))));

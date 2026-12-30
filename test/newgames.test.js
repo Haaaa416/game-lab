@@ -77,8 +77,8 @@ test('你畫我猜：猜法寬鬆但不能亂槍打鳥', () => {
 });
 test('課間休息：內容格式正確、不重複，每日笑話輪完才重複', () => {
   assert.equal(new Set(L.JOKES.map((j) => j[0])).size, L.JOKES.length); assert.ok(L.JOKES.length >= 50 && L.JOKES.every((j) => j.length === 2 && j[0] && j[1]));
-  const days = Array.from({ length: L.JOKES.length }, (_, i) => L.jokeOf(new Date(Date.UTC(2026, 11, 24 + i)).toISOString().slice(0, 10)));
-  assert.equal(new Set(days).size, L.JOKES.length);
+  const days = Array.from({ length: L.LIVE.length }, (_, i) => L.jokeOf(new Date(Date.UTC(2026, 11, 24 + i)).toISOString().slice(0, 10)));
+  assert.equal(new Set(days).size, L.LIVE.length); assert.equal(L.LIVE[0], 55); assert.match(L.JOKES[0][0], /0\.051/); assert.ok(days.every((n) => n >= 55));
   assert.ok(L.TALK.every((t) => t.length === 5 && new Set(t.slice(2)).size === 3));
   assert.deepEqual(Object.keys(L.BREAK), Object.keys(L.SPOT));
   const lines = [...Object.values(L.BREAK).flat(), ...L.KIND]; assert.equal(new Set(lines).size, lines.length);

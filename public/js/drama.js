@@ -38,7 +38,13 @@ export function drama(id, a, b, seat, players) {
     out.quiet = true;
     if (a.phase !== b.phase || a.no !== b.no) { if (b.phase === 'write') out.sfx = 'turn'; else if (b.phase === 'vote') { out.sfx = 'clack'; out.banner = ['開始鑑定', '', 'hot', 800]; } else if (b.phase === 'reveal') out.sfx = b.gain[seat] >= 20 ? 'win' : 'card'; }
   }
-  if (four && b.delta && id !== 'mahjong' && b.phase === 'between' && a.phase !== 'between') {
+  if (id === 'blackjack' && b.phase === 'between' && a.phase !== 'between') {
+    const mine = b.delta[seat], best = b.hands[seat].map((x) => x.r), big = best.includes('bj') ? '21 點！' : best.includes('five') ? '過五關！' : '';
+    b.delta.forEach((x, i) => { if (i !== seat && x) talk.push([i, x > 0 ? 'win' : 'hurt']); }); talk.sort(() => Math.random() - 0.5);
+    if (!b.over) { out.banner = [big || (mine > 0 ? '贏了！' : mine < 0 ? (best.every((r) => r === 'bust') ? '爆了' : '莊家贏') : '平手'), `${mine > 0 ? '+' : ''}${mine} 籌碼`, mine > 0 ? 'win' : 'plain', 1300]; out.sfx = mine > 0 ? 'win' : mine < 0 ? 'bad' : 'clack'; if (big) out.burst = 1; }
+  } else if (id === 'bingo' && !b.over && b.lines.some((n, i) => n > a.lines[i])) {
+    const i = b.lines.findIndex((n, k) => n > a.lines[k]), mine = b.lines[seat] > a.lines[seat]; talk.push([i, 'big']); out.sfx = mine ? 'coin' : 'clack'; if (mine) out.banner = [`連成 ${b.lines[seat]} 條線`, '', 'win', 800];
+  } else if (four && b.delta && id !== 'mahjong' && b.phase === 'between' && a.phase !== 'between') {
     const top = b.delta.indexOf(Math.max(...b.delta)); talk.push([top, 'win'], [b.delta.indexOf(Math.min(...b.delta)), 'hurt']);
     if (!b.over) { out.banner = [top === seat ? '這局你贏！' : `${name(top)}贏了這局`, `${b.delta[seat] > 0 ? '+' : ''}${b.delta[seat]} 分`, top === seat ? 'win' : 'plain', 1300]; out.sfx = top === seat ? 'win' : 'bad'; }
   }

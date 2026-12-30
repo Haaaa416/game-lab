@@ -1,6 +1,6 @@
 import { h, put, award, sfx, copy, avatar } from '../ui.js';
 import { db, me, best, count } from '../store.js';
-import { BREAK, KIND, SPOT, JOKES, personal } from '../solo/laughs.js';
+import { BREAK, KIND, SPOT, JOKES, LIVE, personal } from '../solo/laughs.js';
 import { shake, burst } from '../fx.js';
 import { mark } from '../medals.js';
 const mix = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
@@ -38,7 +38,7 @@ export function mount(root) {
     ask();
   }
   function duel() {
-    const pool = mix([...Object.values(BREAK).flat(), ...JOKES.map(([q, a]) => `${q}\n${a}`)]), life = [3, 3], who = ['左邊的人', '右邊的人']; let n = 0;
+    const pool = mix([...Object.values(BREAK).flat(), ...LIVE.map((n) => JOKES[n].join('\n'))]), life = [3, 3], who = ['左邊的人', '右邊的人']; let n = 0;
     const turn = () => {
       const t = n % 2, o = 1 - t;
       put(el, h('div.lxduel', [0, 1].map((i) => h('span', { cls: i === t ? 'on' : '' }, who[i], h('b', { 'aria-label': `剩 ${life[i]} 顆心` }, '♥'.repeat(life[i]) + '♡'.repeat(3 - life[i]))))), h('p.dim.center', `${who[t]}看著${who[o]}的眼睛，慢慢唸`), h('p.lxline', pool[n % pool.length]),
