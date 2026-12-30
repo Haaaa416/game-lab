@@ -74,7 +74,7 @@
 - **福利社**：玩遊戲賺學分，買角色配件、牌背、桌布、水池和稱號。花掉不影響職等。
 - **今日推薦**：每天三門課，完成有額外學分，連續全修更多。
 - **身分**：每個角色可以是大學生、碩士生、博士生或博後，會影響學海生存記的卡片、事件與結局，以及今日運勢。
-- **回饋**：右上角「回饋」可以評分和留言，按送出就會寄到作者的信箱。
+- **回饋**：右上角「回饋」可以評分和留言，按送出就會傳給作者。
 - **存檔**：自動存在瀏覽器，也可以匯出檔案，或用存檔碼換裝置。
 
 <p><img src="docs/mahjong.png" width="49%" alt="麻將"> <img src="docs/night.png" width="49%" alt="夜市傳說"> <img src="docs/grad.png" width="49%" alt="學海生存記"> <img src="docs/sketch.png" width="49%" alt="你畫我猜"> <img src="docs/excuse.png" width="49%" alt="藉口鑑定所"> <img src="docs/bluff.png" width="49%" alt="誰在唬爛"> <img src="docs/meeting.png" width="49%" alt="meeting 生存戰"> <img src="docs/darkchess.png" width="49%" alt="暗棋"> <img src="docs/fishing.png" width="49%" alt="摸魚池"></p>
@@ -111,13 +111,13 @@ docker compose up -d
 
 沒設定也不會漏掉：每一則都會先存進資料夾裡的 `feedback.jsonl`，可以用 `docker compose exec moyu-lab cat /data/feedback.jsonl` 查看。`.env` 已列入 `.gitignore`，**不要把它推上 GitHub**。
 
-GitHub Pages 版沒有伺服器，由 [FormSubmit](https://formsubmit.co) 代寄，設定在 `public/js/config.js` 的 `FEEDBACK_SEND`：
+GitHub Pages 版沒有伺服器，回饋會寫進 Google 表單，設定在 `public/js/config.js` 的 `FEEDBACK_FORM`。換成自己的表單：
 
-1. 填上收件信箱，更新到 GitHub Pages 後，自己送一則回饋。
-2. 信箱會收到 FormSubmit 的確認信，點裡面的連結開通。這步只要做一次，沒開通前收不到回饋。
-3. 確認後會拿到一串代號，用它換掉 `FEEDBACK_SEND` 裡的信箱，並把 `FEEDBACK_EMAIL` 清空，信箱就不會出現在程式裡。
+1. 建一份 Google 表單，只要一題「詳答」，發布成知道連結的人都能回覆，不要收集電子郵件地址。
+2. 選單 ⋮ →「預先填寫表單」，隨便打幾個字，取得連結後貼進 `FEEDBACK_FORM`。
+3. 想收到通知信，到「回覆」分頁的 ⋮ 打開新回覆通知。
 
-回饋內容會經過 FormSubmit 這個外部服務。
+題目刪掉重建的話，連結要重新取得。不用表單時，也可以改填 `FEEDBACK_SEND`，由 [FormSubmit](https://formsubmit.co) 代寄。
 
 ### 放上 GitHub Pages
 
