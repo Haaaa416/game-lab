@@ -7,7 +7,7 @@ import { online, post, get } from '../net.js';
 import { ENDINGS, ROLES, TOTAL_ENDINGS, endKey } from '../solo/grad-core.js';
 
 /** 上傳角色：拖曳、縮放、選擇是否像素化，輸出 96×96 PNG */
-function cropper(file, done) {
+export function cropper(file, done, named = true) {
   const box = h('div.cropper'), cv = h('canvas', { width: 288, height: 288 }), g = cv.getContext('2d'), img = new Image(), url = URL.createObjectURL(file);
   let x = 0, y = 0, z = 1, px = 32, base = 1;
   const paint = (ctx, size, grid) => {
@@ -34,7 +34,7 @@ function cropper(file, done) {
   img.onerror = () => { toast('這個檔案不是圖片，或瀏覽器打不開'); finish(null); };
   img.src = url;
   return put(box, cv, h('div.stack',
-    h('label', '名字', name),
+    named && h('label', '名字', name),
     h('label', '大小', h('input', { type: 'range', min: 1, max: 4, step: 0.02, value: 1, oninput: (e) => { z = +e.target.value; draw(); } })),
     h('label', '風格', h('select', { onchange: (e) => { px = +e.target.value; draw(); } }, [[32, '像素（推薦）'], [16, '超級像素'], [48, '細像素'], [0, '保留原圖']].map(([v, t]) => h('option', { value: v }, t)))),
     h('small', '在圖上拖曳可以調整位置。圖片只存在你的裝置，連線對戰時才會傳給同房的人。'),
@@ -84,7 +84,8 @@ export function mount(root) {
         db.chars.length > 1 && h('button.small', { onclick: async () => { if (await confirmBox('讓這個角色畢業？', `「${x.name}」會被刪掉，不能復原。`, '刪除')) { update((d) => { d.chars = d.chars.filter((y) => y.id !== x.id); if (d.active === x.id) d.active = d.chars[0].id; }); draw(); } } }, '刪除'))),
         h('button.char.add', { onclick: () => file.click() }, h('b', '＋'), '上傳角色圖片')),
       file, crop,
-      h('h3', '或挑一個現成的'),
+      h('p', h('a.btn.primary', { href: '#name' }, `換${c.name}的名字和頭像`)),
+      h('h3', '或新增一個現成的'),
       h('div.row', PRESETS.map((p) => h('button.preset', { 'aria-label': '新增內建角色', onclick: () => add('新同學', 'sprite:' + p) }, avatar('sprite:' + p, 48)))),
       h('p', { style: { 'margin-top': '16px' } }, h('a.btn', { href: '#market' }, '去福利社買配件')),
       account.sso && [h('h2', '帳號'), account.user ? h('p', `目前用${account.title}的帳號登入${account.user.name ? `（${account.user.name}）` : ''}。進度會自動同步，換一台裝置登入就能接著玩。${account.state}`) : h('p', `用${account.title}的帳號登入，進度會跟著帳號走。`), h('div.row', account.user ? h('button', { onclick: logout }, '登出') : account.login && h('a.btn.primary', { href: account.login }, '登入'))],

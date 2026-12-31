@@ -43,6 +43,9 @@ export class Rooms {
     const p = { ...cleanPlayer(player), token: newToken(), sinks: new Set(), leftAt: this.now(), bot: false };
     // 大家都沒改名字時分得出誰是誰
     const base = p.name; for (let k = 2; room.seats.some((x) => x.name === p.name); k++) p.name = `${base.slice(0, 11)}${k}`;
+    // 內建頭像撞了就換一個沒人用的顏色
+    const face = /^(sprite:[a-z]+)[1-7]?$/.exec(p.img);
+    for (let k = 0; face && k < 8 && room.seats.some((x) => x.img === p.img); k++) p.img = face[1] + (k || '');
     room.seats.push(p);
     return { code: room.code, token: p.token, seat: room.seats.length - 1 };
   }

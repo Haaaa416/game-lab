@@ -52,3 +52,9 @@ test('多人四款：放著不管也會自己走到結束', { timeout: 30e3 }, a
     for (let i = 0; i < 400 && !last.view.over; i++) await new Promise((r) => setTimeout(r, 10)); assert.ok(last.view.over, g); Rm.map.forEach((r) => Rm.close(r));
   }
 });
+test('房間裡同名加編號、同頭像換顏色', async () => {
+  const { Rooms } = await import('../public/js/rooms.js');
+  const R = new Rooms(), a = R.create('quiz', { name: '小安', img: 'sprite:cat' });
+  for (let i = 0; i < 7; i++) R.join(a.code, { name: '小安', img: i % 2 ? 'sprite:cat' : 'sprite:cat3' });
+  const s = R.get(a.code).seats; assert.equal(new Set(s.map((p) => p.name)).size, 8); assert.equal(new Set(s.map((p) => p.img)).size, 8); assert.equal(s[0].img, 'sprite:cat'); assert.ok(s.every((p) => /^sprite:cat[1-7]?$/.test(p.img))); R.close(R.get(a.code));
+});

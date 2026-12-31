@@ -91,6 +91,8 @@ export const stash = (d) => keep([{ day: `${ymd()} 沒選到的`, data: JSON.str
 export function reset() { db = fresh(); try { localStorage.removeItem(BACK); localStorage.removeItem(BROKEN); } catch { /* 沒有就算了 */ } save(); }
 // 同時開兩個分頁時，跟著另一頁的進度走，才不會用舊的蓋掉新的
 if (globalThis.window) addEventListener('storage', (e) => { if (e.key !== KEY || !e.newValue) return; const d = parse(e.newValue); if (d) { db = d; subs.forEach((f) => f(db)); } });
+/** 還在用預設名字的人，進來時要先取名 */
+export const unnamed = () => ['摸魚生', '新同學', '無名氏'].includes(me().name);
 export const me = () => db.chars.find((c) => c.id === db.active) || db.chars[0];
 /** 匯出時不帶房間憑證 */
 export const exportable = () => ({ ...db, room: null });

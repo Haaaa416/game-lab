@@ -46,7 +46,16 @@ function render(key, rows, pal, scale = 8) {
   cache.set(key, url);
   return url;
 }
-export const sprite = (id) => { const h = HALF[id] || HALF.cat; return render(id, h.map((r) => r + [...r].reverse().join('')), PAL); };
+// 內建頭像換色：編號後面加 1–7，例如 cat3。沒有數字就是原色
+const MAIN = { cat: 'oO', frog: 'gG', bear: 'nN', ghost: 'w', robot: 'eE', granny: 'e', onigiri: 'w', duck: 'yY' };
+export const TINTS = [null, ['#ff7a62', '#c94a34'], ['#ffd23f', '#d9a410'], ['#7ccf6b', '#3f8f3a'], ['#6fc7ee', '#2d86b5'], ['#5b7fe0', '#3450a3'], ['#a98be0', '#6d4fb0'], ['#ff9ec4', '#d1608f']];
+export const tintOf = (img) => { const m = /^sprite:([a-z]+)([1-7]?)$/.exec(img || ''); return m && MAIN[m[1]] ? { id: m[1], tint: +m[2] } : null; };
+export const mainColor = (id) => PAL[MAIN[id][0]];
+export const sprite = (key) => {
+  const t = tintOf('sprite:' + key), id = t ? t.id : key, rows = HALF[id] || HALF.cat;
+  const pal = t?.tint ? { ...PAL, ...Object.fromEntries([...MAIN[id]].map((c, i) => [c, TINTS[t.tint][i]])) } : PAL;
+  return render(key, rows.map((r) => r + [...r].reverse().join('')), pal);
+};
 export const fish = (a, b) => render('fish' + a, FISH, { ...PAL, a, A: b, O: b });
 /** 角色圖：'sprite:xxx' 或使用者上傳的 PNG data URL */
 export const face = (img) => (img?.startsWith('data:image/png;base64,') ? img : sprite((img || '').replace('sprite:', '') || 'cat'));

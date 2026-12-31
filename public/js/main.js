@@ -1,6 +1,6 @@
 // 進入點與路由。網址 #snake 對應 PAGES.snake；要新增遊戲，在 catalog.js 加一筆即可。
 import { h, put, avatar, toast } from './ui.js';
-import { db, me, onChange, badge, persistent, update } from './store.js';
+import { db, me, unnamed, onChange, badge, persistent, update } from './store.js';
 import { GAMES } from './catalog.js';
 import { openFeedback } from './feedback.js';
 import { applyLook } from './look.js';
@@ -12,6 +12,7 @@ import { account, start } from './sync.js';
 const PAGES = {
   '': () => import('./pages/home.js'),
   card: () => import('./pages/profile.js'),
+  name: () => import('./pages/name.js'),
   online: () => import('./pages/online.js'),
   market: () => import('./pages/market.js'),
   ...Object.fromEntries(GAMES.map((g) => [g.id, g.load])),
@@ -35,7 +36,9 @@ function drawBar(id) {
 async function route() {
   const id = decodeURIComponent(location.hash.slice(1)), my = ++ticket;
   const room = id.match(/^room-([A-Za-z0-9]{4})$/);
-  const key = room ? 'online' : Object.hasOwn(PAGES, id) ? id : '';
+  const want = room ? 'online' : Object.hasOwn(PAGES, id) ? id : '';
+  // 還沒取名就先取名，取完再接著去原本要去的地方；學生證那頁可以匯入舊存檔，所以不擋
+  const first = unnamed() && want !== 'card' && want !== 'name', key = first ? 'name' : want;
   cleanup?.(); cleanup = null;
   for (const x of document.querySelectorAll('#banner,#burst')) x.remove();
   drawBar(key);
@@ -44,7 +47,7 @@ async function route() {
     const mod = await PAGES[key]();
     if (my !== ticket) return;
     put(app); scrollTo(0, 0);
-    cleanup = mod.mount(app, { id: key, room: room?.[1].toUpperCase() }) || null;
+    cleanup = mod.mount(app, { id: key, room: room?.[1].toUpperCase(), first, go: route }) || null;
     visit(key); moved(key);
   } catch (e) {
     console.error(e);
