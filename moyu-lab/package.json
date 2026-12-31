@@ -1,0 +1,15 @@
+{
+  "name": "moyu-lab",
+  "version": "1.0.0",
+  "description": "摸魚研究所：給人喘口氣的小遊戲合集，可單機、可連線、會存檔",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "dev": "node --watch server/server.js",
+    "sso-link": "node --env-file-if-exists=.env server/sso-link.js",
+    "test": "node --test"
+  }
+}
